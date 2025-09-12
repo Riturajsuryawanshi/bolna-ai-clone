@@ -1,10 +1,12 @@
 const express = require('express');
 const { v4: uuidv4 } = require('uuid');
-const Agent = require('../models/Agent');
+// Simple auth for development
+const authenticateToken = (req, res, next) => {
+  req.user = { id: 'default-user' };
+  next();
+};
+const DatabaseModels = require('../../models/database');
 const router = express.Router();
-
-// In-memory storage (replace with database in production)
-const agents = new Map();
 
 // Agent templates
 const templates = {
@@ -31,19 +33,21 @@ router.get('/templates', (req, res) => {
 });
 
 // POST /api/agent/create
-router.post('/create', (req, res) => {
+router.post('/create', async (req, res) => {
+  console.log('Creating agent:', req.body);
   try {
     const agentData = {
       id: uuidv4(),
-      ...req.body
+      user_id: 'default-user',
+      config: req.body,
+      created_at: new Date().toISOString()
     };
     
-    const agent = new Agent(agentData);
-    agents.set(agent.id, agent);
+    const agent = await DatabaseModels.createAgent(agentData);
     
     res.status(201).json({
       success: true,
-      agent: agent.toJSON()
+      agent
     });
   } catch (error) {
     res.status(400).json({
@@ -54,53 +58,57 @@ router.post('/create', (req, res) => {
 });
 
 // GET /api/agent/list
-router.get('/list', (req, res) => {
-  const agentList = Array.from(agents.values()).map(agent => agent.toJSON());
-  res.json({
-    success: true,
-    agents: agentList,
-    total: agentList.length
-  });
+router.get('/list', async (req, res) => {
+  console.log('Listing agents for user: default-user');
+  try {
+    const agents = await DatabaseModels.getAgentsByUserId('default-user');
+    res.json({
+      success: true,
+      agents,
+      total: agents.length
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
 });
 
 // GET /api/agent/:id
-router.get('/:id', (req, res) => {
-  const agent = agents.get(req.params.id);
-  if (!agent) {
-    return res.status(404).json({
-      success: false,
-      error: 'Agent not found'
-    });
-  }
-  
-  res.json({
-    success: true,
-    agent: agent.toJSON()
-  });
-});
-
-// PUT /api/agent/:id
-router.put('/:id', (req, res) => {
-  const agent = agents.get(req.params.id);
-  if (!agent) {
-    return res.status(404).json({
-      success: false,
-      error: 'Agent not found'
-    });
-  }
-  
+router.get('/:id', async (req, res) => {
   try {
-    const updatedAgent = new Agent({
-      ...agent.toJSON(),
-      ...req.body,
-      id: req.params.id
-    });
-    
-    agents.set(req.params.id, updatedAgent);
+    const agent = await DatabaseModels.getAgentById(req.params.id, 'default-user');
+    if (!agent) {
+      return res.status(404).json({
+        success: false,
+        error: 'Agent not found'
+      });
+    }
     
     res.json({
       success: true,
-      agent: updatedAgent.toJSON()
+      agent
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+// PUT /api/agent/:id
+router.put('/:id', async (req, res) => {
+  try {
+    const agent = await DatabaseModels.updateAgent(req.params.id, 'default-user', {
+      config: req.body,
+      updated_at: new Date().toISOString()
+    });
+    
+    res.json({
+      success: true,
+      agent
     });
   } catch (error) {
     res.status(400).json({
@@ -111,19 +119,50 @@ router.put('/:id', (req, res) => {
 });
 
 // DELETE /api/agent/:id
-router.delete('/:id', (req, res) => {
-  const deleted = agents.delete(req.params.id);
-  if (!deleted) {
-    return res.status(404).json({
+router.delete('/:id', async (req, res) => {
+  try {
+    await DatabaseModels.deleteAgent(req.params.id, 'default-user');
+    
+    res.json({
+      success: true,
+      message: 'Agent deleted successfully'
+    });
+  } catch (error) {
+    res.status(400).json({
       success: false,
-      error: 'Agent not found'
+      error: error.message
     });
   }
-  
-  res.json({
-    success: true,
-    message: 'Agent deleted successfully'
-  });
+});
+
+// POST /api/agent/:id/test
+router.post('/:id/test', async (req, res) => {
+  try {
+    const { message } = req.body;
+    const agent = await DatabaseModels.getAgentById(req.params.id, 'default-user');
+    
+    if (!agent) {
+      return res.status(404).json({ error: 'Agent not found' });
+    }
+
+    const AICallAssistantService = require('../../services/aiCallAssistant');
+    const aiAssistant = new AICallAssistantService();
+    
+    const response = await aiAssistant.generateResponse(
+      message || 'Hello, how can you help me?',
+      []
+    );
+    
+    res.json({
+      success: true,
+      agent: agent.config,
+      userMessage: message,
+      aiResponse: response,
+      model: aiAssistant.selectModel(message || 'Hello')
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
 });
 
 module.exports = router;

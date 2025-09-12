@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { PlusIcon, PencilIcon, TrashIcon, PlayIcon, UserGroupIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import { PlusIcon, PencilIcon, TrashIcon, PlayIcon, UserGroupIcon, MagnifyingGlassIcon, ComputerDesktopIcon } from '@heroicons/react/24/outline';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '../components/ui/dialog';
 import { agentAPI, callAPI } from '../services/api';
+import WebCallModal from '../components/WebCallModal';
 import toast from 'react-hot-toast';
 
 function Agents() {
@@ -49,6 +50,7 @@ function Agents() {
   ]);
   const [loading, setLoading] = useState(false);
   const [testCallOpen, setTestCallOpen] = useState(false);
+  const [webCallOpen, setWebCallOpen] = useState(false);
   const [selectedAgent, setSelectedAgent] = useState(null);
   const [phoneNumber, setPhoneNumber] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
@@ -96,6 +98,11 @@ function Agents() {
   const handleTestCall = (agent) => {
     setSelectedAgent(agent);
     setTestCallOpen(true);
+  };
+
+  const handleWebCall = (agent) => {
+    setSelectedAgent(agent);
+    setWebCallOpen(true);
   };
 
   const filteredAgents = agents.filter(agent => {
@@ -214,13 +221,22 @@ function Agents() {
 
                 <div className="flex gap-2">
                   <Button
+                    onClick={() => handleWebCall(agent)}
+                    variant="outline"
+                    size="sm"
+                    className="flex-1"
+                  >
+                    <ComputerDesktopIcon className="h-4 w-4 mr-1" />
+                    Web Call
+                  </Button>
+                  <Button
                     onClick={() => handleTestCall(agent)}
                     variant="outline"
                     size="sm"
                     className="flex-1"
                   >
                     <PlayIcon className="h-4 w-4 mr-1" />
-                    Test
+                    Phone
                   </Button>
                   <Link to={`/agents/edit/${agent.id}`}>
                     <Button variant="ghost" size="sm">
@@ -273,6 +289,13 @@ function Agents() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Web Call Modal */}
+      <WebCallModal
+        isOpen={webCallOpen}
+        onClose={() => setWebCallOpen(false)}
+        agent={selectedAgent}
+      />
     </div>
   );
 }

@@ -13,6 +13,10 @@ import KnowledgeBases from './pages/KnowledgeBases';
 import Integrations from './pages/Integrations';
 import Settings from './pages/Settings';
 import AIChatPage from './pages/AIChatPage';
+import CallLogs from './pages/CallLogs';
+import VoiceCall from './components/VoiceCall';
+import TestAPI from './components/TestAPI';
+import AgentTester from './components/AgentTester';
 
 function AppRoutes() {
   const { user, loading } = useAuth();
@@ -43,6 +47,10 @@ function AppRoutes() {
         <Route path="/settings" element={<Settings />} />
         <Route path="/api-integration" element={<APIIntegration />} />
         <Route path="/ai-chat" element={<AIChatPage />} />
+        <Route path="/call-logs" element={<CallLogs />} />
+        <Route path="/voice-call" element={<VoiceCall />} />
+        <Route path="/test-api" element={<TestAPI />} />
+        <Route path="/agent-tester" element={<AgentTester />} />
       </Routes>
     </Layout>
   );

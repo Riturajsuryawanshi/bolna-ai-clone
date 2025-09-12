@@ -13,6 +13,23 @@ const AGENT_TYPES = ['conversational', 'sales', 'support', 'appointment', 'surve
 const VOICES = ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer'];
 const LANGUAGES = ['en', 'es', 'fr', 'de', 'it', 'pt', 'hi', 'ja', 'ko', 'zh'];
 
+const OPENROUTER_MODELS = [
+  { id: 'anthropic/claude-3.5-sonnet', name: 'Claude 3.5 Sonnet' },
+  { id: 'openai/gpt-4o', name: 'GPT-4o' },
+  { id: 'meta-llama/llama-3.1-405b-instruct', name: 'LLaMA 3.1 405B' },
+  { id: 'mistralai/mistral-large', name: 'Mistral Large' },
+  { id: 'google/gemini-pro-1.5', name: 'Gemini Pro 1.5' }
+];
+
+const ELEVENLABS_VOICES = [
+  { id: '21m00Tcm4TlvDq8ikWAM', name: 'Rachel (Female)' },
+  { id: 'AZnzlk1XvdvUeBnXmlld', name: 'Domi (Female)' },
+  { id: 'EXAVITQu4vr4xnSDxMaL', name: 'Bella (Female)' },
+  { id: 'ErXwobaYiN019PkySvjV', name: 'Antoni (Male)' },
+  { id: 'VR6AewLTigWG4xSOukaG', name: 'Arnold (Male)' },
+  { id: 'pNInz6obpgDQGcFmaJgB', name: 'Adam (Male)' }
+];
+
 const PROVIDERS = {
   telephony: ['twilio', 'plivo', 'vonage'],
   llm: ['openai', 'anthropic', 'cohere'],
@@ -32,11 +49,13 @@ function CreateAgent() {
     prompt: '',
     voice: 'alloy',
     language: 'en',
+    llmModel: 'anthropic/claude-3.5-sonnet',
+    elevenlabsVoice: '21m00Tcm4TlvDq8ikWAM',
     providers: {
       telephony: 'twilio',
-      llm: 'openai',
-      tts: 'openai',
-      asr: 'deepgram'
+      llm: 'openrouter',
+      tts: 'elevenlabs',
+      asr: 'whisper'
     },
     settings: {
       maxCallDuration: 300,
@@ -287,24 +306,28 @@ function CreateAgent() {
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Model Provider</label>
                     <select
-                      value={formData.providers?.llm || 'openai'}
+                      value={formData.providers?.llm || 'openrouter'}
                       onChange={(e) => setFormData({
                         ...formData,
                         providers: { ...formData.providers, llm: e.target.value }
                       })}
                       className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
                     >
-                      <option value="openai">OpenAI GPT</option>
-                      <option value="anthropic">Anthropic Claude</option>
-                      <option value="grok">Grok</option>
+                      <option value="openrouter">OpenRouter (Recommended)</option>
+                      <option value="openai">OpenAI Direct</option>
+                      <option value="anthropic">Anthropic Direct</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Model</label>
-                    <select className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm">
-                      <option>gpt-4-turbo</option>
-                      <option>gpt-3.5-turbo</option>
-                      <option>claude-3-sonnet</option>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">LLM Model</label>
+                    <select 
+                      value={formData.llmModel}
+                      onChange={(e) => setFormData({...formData, llmModel: e.target.value})}
+                      className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
+                    >
+                      {OPENROUTER_MODELS.map(model => (
+                        <option key={model.id} value={model.id}>{model.name}</option>
+                      ))}
                     </select>
                   </div>
                 </div>
@@ -341,44 +364,42 @@ function CreateAgent() {
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">TTS Provider</label>
                     <select
-                      value={formData.providers?.tts || 'openai'}
+                      value={formData.providers?.tts || 'elevenlabs'}
                       onChange={(e) => setFormData({
                         ...formData,
                         providers: { ...formData.providers, tts: e.target.value }
                       })}
                       className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
                     >
+                      <option value="elevenlabs">ElevenLabs (Recommended)</option>
                       <option value="openai">OpenAI TTS</option>
-                      <option value="elevenlabs">ElevenLabs</option>
                       <option value="azure">Azure Speech</option>
                     </select>
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Voice</label>
                     <select
-                      value={formData.voice}
-                      onChange={(e) => setFormData({...formData, voice: e.target.value})}
+                      value={formData.elevenlabsVoice}
+                      onChange={(e) => setFormData({...formData, elevenlabsVoice: e.target.value})}
                       className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
                     >
-                      {VOICES.map(voice => (
-                        <option key={voice} value={voice} className="capitalize">
-                          {voice}
-                        </option>
+                      {ELEVENLABS_VOICES.map(voice => (
+                        <option key={voice.id} value={voice.id}>{voice.name}</option>
                       ))}
                     </select>
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">ASR Provider</label>
                     <select
-                      value={formData.providers?.asr || 'deepgram'}
+                      value={formData.providers?.asr || 'whisper'}
                       onChange={(e) => setFormData({
                         ...formData,
                         providers: { ...formData.providers, asr: e.target.value }
                       })}
                       className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
                     >
+                      <option value="whisper">OpenAI Whisper (Recommended)</option>
                       <option value="deepgram">Deepgram</option>
-                      <option value="whisper">OpenAI Whisper</option>
                       <option value="azure">Azure Speech</option>
                     </select>
                   </div>

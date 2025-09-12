@@ -13,7 +13,8 @@ import {
   PuzzlePieceIcon,
   CogIcon,
   ArrowRightOnRectangleIcon,
-  ChatBubbleLeftRightIcon
+  ChatBubbleLeftRightIcon,
+  ClockIcon
 } from '@heroicons/react/24/outline';
 
 const Layout = ({ children }) => {
@@ -26,6 +27,7 @@ const Layout = ({ children }) => {
     { name: 'Dashboard', href: '/', icon: HomeIcon },
     { name: 'Agents', href: '/agents', icon: UserGroupIcon },
     { name: 'AI Chat', href: '/ai-chat', icon: ChatBubbleLeftRightIcon },
+    { name: 'Call Logs', href: '/call-logs', icon: ClockIcon },
     { name: 'Knowledge Bases', href: '/knowledge-bases', icon: BookOpenIcon },
     { name: 'Integrations', href: '/integrations', icon: PuzzlePieceIcon },
     { name: 'Campaigns', href: '/campaigns', icon: PhoneIcon },
